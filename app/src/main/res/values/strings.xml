@@ -128,7 +128,7 @@
     <string name="nextcloud_lifecycle_stars_confirm_message">Lesezeichen, die älter als deine Lesezeichen-Frist sind, verlieren ihren Stern auch am Server – sichtbar für alle Geräte. Ein anderswo erneuerter Stern startet die Frist neu.</string>
 
     <string name="settings_reader_title">Lesemodus</string>
-    <string name="settings_reader_hint">Leseansicht für Artikel: Farbwelt, Schriftgröße und Zeilenabstand. Der Browser bleibt pro Artikel erreichbar.</string>
+    <string name="settings_reader_hint">Leseansicht für Artikel: Farbwelt, Schriftgröße und Zeilenabstand. Im Lesemodus erreichst du alles über die Aa-Schaltfläche oben rechts.</string>
     <string name="settings_reader_open_in_reader">Artikel im Lesemodus öffnen</string>
     <string name="settings_reader_theme">Farbwelt</string>
     <string name="settings_reader_theme_system">System</string>
@@ -143,6 +143,14 @@
     <string name="settings_reader_padding">Seitenränder: %1$d dp</string>
     <string name="settings_reader_preview_title">So liest sich dein Artikel</string>
     <string name="settings_reader_preview_text">Ein ruhiger Absatz mit einstellbarer Schriftgröße, Zeilenabstand und Farbwelt. Serifen oder Grotesk, hell, dunkel oder sepia – alles lässt sich hier ausprobieren, bevor du liest.</string>
+
+    <string name="reader_settings">Lese-Einstellungen</string>
+    <string name="reader_tab_text">Text</string>
+    <string name="reader_tab_display">Darstellung</string>
+    <string name="settings_reader_font_size_short">Schriftgröße</string>
+    <string name="reader_line_height_short">Zeilenabstand</string>
+    <string name="reader_font_serif_short">Serif</string>
+    <string name="reader_font_sans_short">Sans</string>
 
     <string name="article_no_content">Kein Inhalt verfügbar. Öffne den Artikel im Browser.</string>
     <string name="article_open_browser">Im Browser öffnen</string>

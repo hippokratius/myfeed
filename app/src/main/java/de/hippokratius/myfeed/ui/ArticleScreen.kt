@@ -4,24 +4,38 @@ import android.annotation.SuppressLint
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -29,18 +43,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,9 +73,10 @@ import de.hippokratius.myfeed.R
 import de.hippokratius.myfeed.data.ArticleEntity
 import de.hippokratius.myfeed.data.Origin
 import de.hippokratius.myfeed.settings.AppSettings
+import de.hippokratius.myfeed.settings.ReaderTheme
 import java.io.File
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 
 /** Escaped HTML-Sonderzeichen, bevor der Titel ins Lese-Dokument wandert. */
 private fun escapeHtml(text: String): String =
@@ -73,6 +96,7 @@ fun ArticleScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val settings by graph.settingsRepository.settings.collectAsState(initial = AppSettings())
     val article by remember(articleId) { graph.articleDao.observeById(articleId) }
         .collectAsState(initial = null)
@@ -88,6 +112,7 @@ fun ArticleScreen(
 
     // Volltext-Nachladen (Stufe 2): nur lokale Artikel ohne Feed-Inhalt, kein Retry in dieser Sitzung.
     var fullTextFailed by remember(articleId) { mutableStateOf(false) }
+    var showReaderSettings by remember { mutableStateOf(false) }
     LaunchedEffect(article?.id, article?.contentHtml) {
         val current = article ?: return@LaunchedEffect
         if (current.origin == Origin.LOCAL &&
@@ -126,6 +151,17 @@ fun ArticleScreen(
                 actions = {
                     val current = article
                     if (current != null) {
+                        val readerSettingsLabel = stringResource(R.string.reader_settings)
+                        IconButton(
+                            onClick = { showReaderSettings = true },
+                            modifier = Modifier.semantics { contentDescription = readerSettingsLabel },
+                        ) {
+                            Text(
+                                text = "Aa",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                         IconButton(onClick = { openLink(context, current.link) }) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_open_in_browser),
@@ -196,6 +232,28 @@ fun ArticleScreen(
             }
         }
     }
+
+    // Google-Books-artiges Einstellungs-Overlay: Änderungen wirken sofort auf
+    // den Artikeltext dahinter (bzw. auf die Lorem-ipsum-Vorschau im Panel).
+    if (showReaderSettings) {
+        ReaderSettingsSheet(
+            settings = settings,
+            showPreview = article?.contentHtml.isNullOrBlank(),
+            onDismiss = { showReaderSettings = false },
+            onTheme = { theme ->
+                scope.launch { graph.settingsRepository.setReaderTheme(theme) }
+            },
+            onFontSize = { size ->
+                scope.launch { graph.settingsRepository.setReaderFontSizeSp(size) }
+            },
+            onLineHeight = { percent ->
+                scope.launch { graph.settingsRepository.setReaderLineHeightPercent(percent) }
+            },
+            onSerif = { enabled ->
+                scope.launch { graph.settingsRepository.setReaderSerif(enabled) }
+            },
+        )
+    }
 }
 
 /** Quellenzeile über dem Artikeltext: Favicon + Quellenname + relative Zeit. */
@@ -241,12 +299,14 @@ private fun ArticleWebView(
     onOpenLink: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val density = LocalDensity.current
-    val fontSizePx = with(density) { settings.readerFontSizeSp.sp.toPx() }.roundToInt()
+    // CSS-px sind dichteunabhängig (≈ dp): Den sp-Wert DIREKT als CSS-px
+    // übernehmen – nicht mit toPx() umrechnen! Das multiplizierte mit der
+    // Bildschirmdichte (17 sp → ~51 CSS-px) und machte den Text riesig.
+    val fontSizeCss = settings.readerFontSizeSp
     val linkColorCss = "#%06X".format(MaterialTheme.colorScheme.primary.toArgb() and 0xFFFFFF)
     val palette = ReaderPalette.forTheme(settings.readerTheme, isSystemInDarkTheme())
-    val document = remember(html, title, settings, showImages, fontSizePx, linkColorCss, palette) {
-        buildArticleDocument(html, title, fontSizePx, linkColorCss, palette, settings, showImages)
+    val document = remember(html, title, settings, showImages, fontSizeCss, linkColorCss, palette) {
+        buildArticleDocument(html, title, fontSizeCss, linkColorCss, palette, settings, showImages)
     }
 
     AndroidView(
@@ -287,7 +347,7 @@ private fun ArticleWebView(
 private fun buildArticleDocument(
     html: String,
     title: String,
-    fontSizePx: Int,
+    fontSizeCss: Int,
     linkColorCss: String,
     palette: ReaderPalette.Colors,
     settings: AppSettings,
@@ -310,7 +370,7 @@ private fun buildArticleDocument(
 html, body { margin: 0; padding: 0; background: ${palette.backgroundCss}; }
 body {
     font-family: $fontFamily;
-    font-size: ${fontSizePx}px;
+    font-size: ${fontSizeCss}px;
     line-height: $lineHeight;
     color: ${palette.textCss};
     background: ${palette.backgroundCss};
@@ -341,4 +401,251 @@ video, iframe { max-width: 100%; }
 $html
 </body>
 </html>"""
+}
+
+// ---- Lese-Einstellungen direkt im Lesemodus (Google-Books-Stil) ----
+
+private const val READER_FONT_MIN = 13
+private const val READER_FONT_MAX = 26
+private const val READER_LINE_MIN = 120
+private const val READER_LINE_MAX = 200
+private const val READER_LINE_STEP = 10
+
+/**
+ * Overlay-Panel für Text und Farbwelt, angelehnt an Google Books: Die
+ * Änderungen werden sofort gespeichert und wirken live auf den Artikeltext
+ * hinter dem Panel. Ohne Artikelinhalt zeigt das Panel eine Lorem-ipsum-
+ * Vorschau mit den aktuellen Einstellungen.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReaderSettingsSheet(
+    settings: AppSettings,
+    showPreview: Boolean,
+    onDismiss: () -> Unit,
+    onTheme: (ReaderTheme) -> Unit,
+    onFontSize: (Int) -> Unit,
+    onLineHeight: (Int) -> Unit,
+    onSerif: (Boolean) -> Unit,
+) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp),
+        ) {
+            TabRow(selectedTabIndex = tab) {
+                Tab(
+                    selected = tab == 0,
+                    onClick = { tab = 0 },
+                    text = { Text(stringResource(R.string.reader_tab_text)) },
+                )
+                Tab(
+                    selected = tab == 1,
+                    onClick = { tab = 1 },
+                    text = { Text(stringResource(R.string.reader_tab_display)) },
+                )
+            }
+            if (tab == 0) {
+                Spacer(modifier = Modifier.height(8.dp))
+                StepperRow(
+                    label = stringResource(R.string.settings_reader_font_size_short),
+                    value = "${settings.readerFontSizeSp} sp",
+                    buttonLabels = "A−" to "A+",
+                    canDecrease = settings.readerFontSizeSp > READER_FONT_MIN,
+                    canIncrease = settings.readerFontSizeSp < READER_FONT_MAX,
+                    onDecrease = { onFontSize((settings.readerFontSizeSp - 1).coerceAtLeast(READER_FONT_MIN)) },
+                    onIncrease = { onFontSize((settings.readerFontSizeSp + 1).coerceAtMost(READER_FONT_MAX)) },
+                )
+                StepperRow(
+                    label = stringResource(R.string.reader_line_height_short),
+                    value = "${settings.readerLineHeightPercent} %",
+                    buttonLabels = "−" to "+",
+                    canDecrease = settings.readerLineHeightPercent > READER_LINE_MIN,
+                    canIncrease = settings.readerLineHeightPercent < READER_LINE_MAX,
+                    onDecrease = {
+                        onLineHeight(
+                            (settings.readerLineHeightPercent - READER_LINE_STEP).coerceAtLeast(READER_LINE_MIN),
+                        )
+                    },
+                    onIncrease = {
+                        onLineHeight(
+                            (settings.readerLineHeightPercent + READER_LINE_STEP).coerceAtMost(READER_LINE_MAX),
+                        )
+                    },
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(
+                        selected = settings.readerSerif,
+                        onClick = { onSerif(true) },
+                        label = { Text(stringResource(R.string.reader_font_serif_short)) },
+                    )
+                    FilterChip(
+                        selected = !settings.readerSerif,
+                        onClick = { onSerif(false) },
+                        label = { Text(stringResource(R.string.reader_font_sans_short)) },
+                    )
+                }
+            } else {
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = stringResource(R.string.settings_reader_theme),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    ThemeSwatch(
+                        label = stringResource(R.string.settings_reader_theme_light),
+                        background = Brush.verticalGradient(listOf(Color.White, Color.White)),
+                        iconTint = Color(0xFF1C1B1F),
+                        selected = settings.readerTheme == ReaderTheme.LIGHT,
+                        onSelect = { onTheme(ReaderTheme.LIGHT) },
+                    )
+                    ThemeSwatch(
+                        label = stringResource(R.string.settings_reader_theme_sepia),
+                        background = Brush.verticalGradient(listOf(Color(0xFFF4ECD8), Color(0xFFF4ECD8))),
+                        iconTint = Color(0xFF5B4636),
+                        selected = settings.readerTheme == ReaderTheme.SEPIA,
+                        onSelect = { onTheme(ReaderTheme.SEPIA) },
+                    )
+                    ThemeSwatch(
+                        label = stringResource(R.string.settings_reader_theme_dark),
+                        background = Brush.verticalGradient(listOf(Color(0xFF121212), Color(0xFF121212))),
+                        iconTint = Color(0xFFE0E0E0),
+                        selected = settings.readerTheme == ReaderTheme.DARK,
+                        onSelect = { onTheme(ReaderTheme.DARK) },
+                    )
+                    ThemeSwatch(
+                        label = stringResource(R.string.settings_reader_theme_system),
+                        background = Brush.horizontalGradient(listOf(Color.White, Color(0xFF121212))),
+                        iconTint = Color.Gray,
+                        selected = settings.readerTheme == ReaderTheme.SYSTEM,
+                        onSelect = { onTheme(ReaderTheme.SYSTEM) },
+                    )
+                }
+            }
+
+            if (showPreview) {
+                Spacer(modifier = Modifier.height(12.dp))
+                ReaderSheetPreview(settings)
+            }
+        }
+    }
+}
+
+/** Zeile mit Beschriftung, aktuellem Wert und Minus-/Plus-Stufenknöpfen. */
+@Composable
+private fun StepperRow(
+    label: String,
+    value: String,
+    buttonLabels: Pair<String, String>,
+    canDecrease: Boolean,
+    canIncrease: Boolean,
+    onDecrease: () -> Unit,
+    onIncrease: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = label, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        TextButton(onClick = onDecrease, enabled = canDecrease) {
+            Text(
+                text = buttonLabels.first,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        TextButton(onClick = onIncrease, enabled = canIncrease) {
+            Text(
+                text = buttonLabels.second,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}
+
+/** Farbfeld wie in Google Books: Kachel in der Themenfarbe mit Haken. */
+@Composable
+private fun ThemeSwatch(
+    label: String,
+    background: Brush,
+    iconTint: Color,
+    selected: Boolean,
+    onSelect: () -> Unit,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .size(64.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(background)
+                .border(
+                    width = if (selected) 2.dp else 1.dp,
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.outline
+                    },
+                    shape = RoundedCornerShape(8.dp),
+                )
+                .clickable(onClick = onSelect),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) {
+                Icon(imageVector = Icons.Default.Check, contentDescription = null, tint = iconTint)
+            }
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(text = label, style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+/** Lorem-ipsum-Vorschau im Panel, wenn kein Artikeltext hinter dem Panel liegt. */
+@Composable
+private fun ReaderSheetPreview(settings: AppSettings) {
+    val palette = ReaderPalette.forTheme(settings.readerTheme, isSystemInDarkTheme())
+    val fontFamily = if (settings.readerSerif) FontFamily.Serif else FontFamily.SansSerif
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(palette.background)
+            .padding(16.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.settings_reader_preview_title),
+            color = palette.text,
+            fontFamily = fontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = (settings.readerFontSizeSp + 2).sp,
+            lineHeight = ((settings.readerFontSizeSp + 2) * settings.readerLineHeightPercent / 100).sp,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.settings_reader_preview_text),
+            color = palette.text,
+            fontFamily = fontFamily,
+            fontSize = settings.readerFontSizeSp.sp,
+            lineHeight = (settings.readerFontSizeSp * settings.readerLineHeightPercent / 100).sp,
+        )
+    }
 }

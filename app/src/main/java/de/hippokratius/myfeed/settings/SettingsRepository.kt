@@ -53,7 +53,7 @@ data class AppSettings(
     /** Lese-Theme der Artikelansicht (hell/dunkel/sepia/system). */
     val readerTheme: ReaderTheme = ReaderTheme.SYSTEM,
     /** Schriftgröße der Leseansicht in sp. */
-    val readerFontSizeSp: Int = 17,
+    val readerFontSizeSp: Int = 16,
     /** Zeilenabstand in Prozent (100 = einfach). */
     val readerLineHeightPercent: Int = 150,
     /** Serifen-Schrift in der Leseansicht. */
@@ -141,7 +141,7 @@ class SettingsRepository(private val context: Context) {
             ncManageLifecycle = prefs[Keys.ncManageLifecycle] ?: false,
             ncManageStars = prefs[Keys.ncManageStars] ?: false,
             readerTheme = ReaderTheme.fromStored(prefs[Keys.readerTheme] ?: 0),
-            readerFontSizeSp = prefs[Keys.readerFontSizeSp] ?: 17,
+            readerFontSizeSp = prefs[Keys.readerFontSizeSp] ?: 16,
             readerLineHeightPercent = prefs[Keys.readerLineHeightPercent] ?: 150,
             readerSerif = prefs[Keys.readerSerif] ?: true,
             readerMaxWidthDp = prefs[Keys.readerMaxWidthDp] ?: 640,
