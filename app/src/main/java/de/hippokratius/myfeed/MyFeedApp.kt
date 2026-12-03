@@ -41,6 +41,7 @@ class AppGraph(context: Context) {
 
     val thumbnailStore = ThumbnailStore(context, httpClient)
     val faviconResolver = FaviconResolver(httpClient, thumbnailStore)
+    val articleContentFetcher = ArticleContentFetcher(httpClient)
     val feedSyncer = FeedSyncer(feedDao, articleDao, httpClient, thumbnailStore, faviconResolver)
     val syncPostProcessor =
         SyncPostProcessor(context, feedDao, articleDao, settingsRepository, thumbnailStore)

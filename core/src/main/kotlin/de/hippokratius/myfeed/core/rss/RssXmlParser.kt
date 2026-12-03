@@ -85,7 +85,7 @@ object RssXmlParser {
             ?: findMediaImage(item)
             ?: HtmlText.firstImageSrc(descriptionHtml)
 
-        return RssItem(title, link, guid, image, published)
+        return RssItem(title, link, guid, image, published, descriptionHtml)
     }
 
     // ---- Atom ----
@@ -121,7 +121,7 @@ object RssXmlParser {
             ?: findMediaImage(entry)
             ?: HtmlText.firstImageSrc(contentHtml)
 
-        return RssItem(title, link, guid, image, published)
+        return RssItem(title, link, guid, image, published, contentHtml)
     }
 
     // ---- RSS 1.0 / RDF ----

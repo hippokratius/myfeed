@@ -126,4 +126,27 @@
     <string name="nextcloud_lifecycle_confirm_message">Articles older than your retention period will be marked as read on the server. This applies account-wide – including the web UI and other apps.</string>
     <string name="nextcloud_lifecycle_stars">Also unstar expired bookmarks</string>
     <string name="nextcloud_lifecycle_stars_confirm_message">Bookmarks older than your bookmark retention lose their star on the server too – visible to all devices. A star renewed elsewhere restarts the clock.</string>
+
+    <string name="settings_reader_title">Reading mode</string>
+    <string name="settings_reader_hint">In-app reading view for articles: colors, font size and line height. The browser stays reachable per article.</string>
+    <string name="settings_reader_open_in_reader">Open articles in reading mode</string>
+    <string name="settings_reader_theme">Color theme</string>
+    <string name="settings_reader_theme_system">System</string>
+    <string name="settings_reader_theme_light">Light</string>
+    <string name="settings_reader_theme_dark">Dark</string>
+    <string name="settings_reader_theme_sepia">Sepia</string>
+    <string name="settings_reader_font_size">Font size: %1$d sp</string>
+    <string name="settings_reader_line_height">Line height: %1$d %%</string>
+    <string name="settings_reader_serif">Serif font</string>
+    <string name="settings_reader_max_width">Max width: %1$d dp</string>
+    <string name="settings_reader_max_width_hint">Affects tablets and landscape.</string>
+    <string name="settings_reader_padding">Page padding: %1$d dp</string>
+    <string name="settings_reader_preview_title">This is how your article reads</string>
+    <string name="settings_reader_preview_text">A calm paragraph with adjustable font size, line height and color theme. Serif or sans, light, dark or sepia – try it here before you read.</string>
+
+    <string name="article_no_content">No content available. Open the article in the browser.</string>
+    <string name="article_open_browser">Open in browser</string>
+    <string name="article_loading_content">Loading full text …</string>
+    <string name="action_read">Open in reading mode</string>
+    <string name="action_open_in_browser">Open in browser</string>
 </resources>

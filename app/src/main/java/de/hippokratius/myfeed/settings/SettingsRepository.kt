@@ -47,6 +47,23 @@ data class AppSettings(
     val ncManageLifecycle: Boolean = false,
     /** §4.3: zusätzlich abgelaufene Lesezeichen am Server entsternen. */
     val ncManageStars: Boolean = false,
+
+    // ---- Leseansicht (optionaler Lesemodus) ----
+
+    /** Lese-Theme der Artikelansicht (hell/dunkel/sepia/system). */
+    val readerTheme: ReaderTheme = ReaderTheme.SYSTEM,
+    /** Schriftgröße der Leseansicht in sp. */
+    val readerFontSizeSp: Int = 17,
+    /** Zeilenabstand in Prozent (100 = einfach). */
+    val readerLineHeightPercent: Int = 150,
+    /** Serifen-Schrift in der Leseansicht. */
+    val readerSerif: Boolean = true,
+    /** Maximale Textbreite der Leseansicht in dp (Tablet/Querformat). */
+    val readerMaxWidthDp: Int = 640,
+    /** Seitenränder der Leseansicht in dp. */
+    val readerPaddingDp: Int = 20,
+    /** Standard beim Artikel-Tipp: Lesemodus statt Browser. */
+    val openInReader: Boolean = true,
 ) {
     /** Herkunfts-Filter für alle lesenden Queries des aktiven Backends. */
     val activeOrigin: String
@@ -88,6 +105,13 @@ class SettingsRepository(private val context: Context) {
         val ncLastSyncError = stringPreferencesKey("nc_last_sync_error")
         val ncManageLifecycle = booleanPreferencesKey("nc_manage_lifecycle")
         val ncManageStars = booleanPreferencesKey("nc_manage_stars")
+        val readerTheme = intPreferencesKey("reader_theme")
+        val readerFontSizeSp = intPreferencesKey("reader_font_size_sp")
+        val readerLineHeightPercent = intPreferencesKey("reader_line_height_percent")
+        val readerSerif = booleanPreferencesKey("reader_serif")
+        val readerMaxWidthDp = intPreferencesKey("reader_max_width_dp")
+        val readerPaddingDp = intPreferencesKey("reader_padding_dp")
+        val openInReader = booleanPreferencesKey("open_in_reader")
     }
 
     private companion object {
@@ -116,6 +140,13 @@ class SettingsRepository(private val context: Context) {
             ncLastSyncError = prefs[Keys.ncLastSyncError],
             ncManageLifecycle = prefs[Keys.ncManageLifecycle] ?: false,
             ncManageStars = prefs[Keys.ncManageStars] ?: false,
+            readerTheme = ReaderTheme.fromStored(prefs[Keys.readerTheme] ?: 0),
+            readerFontSizeSp = prefs[Keys.readerFontSizeSp] ?: 17,
+            readerLineHeightPercent = prefs[Keys.readerLineHeightPercent] ?: 150,
+            readerSerif = prefs[Keys.readerSerif] ?: true,
+            readerMaxWidthDp = prefs[Keys.readerMaxWidthDp] ?: 640,
+            readerPaddingDp = prefs[Keys.readerPaddingDp] ?: 20,
+            openInReader = prefs[Keys.openInReader] ?: true,
         )
     }
 
@@ -204,5 +235,35 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setNcManageStars(enabled: Boolean) {
         context.dataStore.edit { it[Keys.ncManageStars] = enabled }
+    }
+
+    // ---- Leseansicht ----
+
+    suspend fun setReaderTheme(theme: ReaderTheme) {
+        context.dataStore.edit { it[Keys.readerTheme] = theme.stored }
+    }
+
+    suspend fun setReaderFontSizeSp(size: Int) {
+        context.dataStore.edit { it[Keys.readerFontSizeSp] = size }
+    }
+
+    suspend fun setReaderLineHeightPercent(percent: Int) {
+        context.dataStore.edit { it[Keys.readerLineHeightPercent] = percent }
+    }
+
+    suspend fun setReaderSerif(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.readerSerif] = enabled }
+    }
+
+    suspend fun setReaderMaxWidthDp(width: Int) {
+        context.dataStore.edit { it[Keys.readerMaxWidthDp] = width }
+    }
+
+    suspend fun setReaderPaddingDp(padding: Int) {
+        context.dataStore.edit { it[Keys.readerPaddingDp] = padding }
+    }
+
+    suspend fun setOpenInReader(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.openInReader] = enabled }
     }
 }
