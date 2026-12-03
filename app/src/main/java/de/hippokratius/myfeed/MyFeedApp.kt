@@ -7,6 +7,7 @@ import coil.ImageLoaderFactory
 import de.hippokratius.myfeed.backend.BackendRegistry
 import de.hippokratius.myfeed.backend.LocalRssBackend
 import de.hippokratius.myfeed.data.AppDatabase
+import de.hippokratius.myfeed.fetch.ArticleContentFetcher
 import de.hippokratius.myfeed.fetch.FaviconResolver
 import de.hippokratius.myfeed.fetch.FeedFetchWorker
 import de.hippokratius.myfeed.fetch.FeedSyncer
