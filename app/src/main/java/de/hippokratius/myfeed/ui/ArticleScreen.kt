@@ -253,7 +253,9 @@ private fun ArticleWebView(
         modifier = modifier,
         factory = { ctx ->
             WebView(ctx).apply {
-                settings.javaScriptEnabled = false
+                // Explizit this.settings: der Composable-Parameter "settings"
+                // (AppSettings) würde sonst WebView.getSettings() schatten.
+                this.settings.javaScriptEnabled = false
                 webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(
                         view: WebView?,
