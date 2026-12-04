@@ -62,8 +62,8 @@ data class AppSettings(
     val readerMaxWidthDp: Int = 640,
     /** Seitenränder der Leseansicht in dp. */
     val readerPaddingDp: Int = 20,
-    /** Standard beim Artikel-Tipp: Lesemodus statt Browser. */
-    val openInReader: Boolean = true,
+    /** Standard beim Artikel-Tipp: Lesemodus statt Browser (Beta, standardmäßig aus). */
+    val openInReader: Boolean = false,
 ) {
     /** Herkunfts-Filter für alle lesenden Queries des aktiven Backends. */
     val activeOrigin: String
@@ -146,7 +146,7 @@ class SettingsRepository(private val context: Context) {
             readerSerif = prefs[Keys.readerSerif] ?: true,
             readerMaxWidthDp = prefs[Keys.readerMaxWidthDp] ?: 640,
             readerPaddingDp = prefs[Keys.readerPaddingDp] ?: 20,
-            openInReader = prefs[Keys.openInReader] ?: true,
+            openInReader = prefs[Keys.openInReader] ?: false,
         )
     }
 
