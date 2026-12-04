@@ -70,6 +70,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import coil.compose.AsyncImage
 import de.hippokratius.myfeed.AppGraph
 import de.hippokratius.myfeed.R
+import de.hippokratius.myfeed.core.rss.HtmlText
 import de.hippokratius.myfeed.data.ArticleEntity
 import de.hippokratius.myfeed.settings.AppSettings
 import de.hippokratius.myfeed.settings.ReaderTheme
