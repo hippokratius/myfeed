@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -81,10 +82,19 @@ class MainActivity : ComponentActivity() {
                                 navController.navigate("group/${URLEncoder.encode(groupId, "UTF-8")}")
                             },
                             onOpenSaved = { navController.navigate("saved") },
+                            onOpenArticle = { articleId ->
+                                navController.navigate("article/$articleId")
+                            },
                         )
                     }
                     composable("saved") {
-                        SavedScreen(graph = graph, onBack = { navController.popBackStack() })
+                        SavedScreen(
+                            graph = graph,
+                            onBack = { navController.popBackStack() },
+                            onOpenReader = { articleId ->
+                                navController.navigate("article/$articleId")
+                            },
+                        )
                     }
                     composable(
                         route = "feeds?tab={tab}",
@@ -108,6 +118,19 @@ class MainActivity : ComponentActivity() {
                         GroupScreen(
                             graph = graph,
                             groupId = backStackEntry.arguments?.getString("groupId").orEmpty(),
+                            onBack = { navController.popBackStack() },
+                            onOpenReader = { articleId ->
+                                navController.navigate("article/$articleId")
+                            },
+                        )
+                    }
+                    composable(
+                        route = "article/{articleId}",
+                        arguments = listOf(navArgument("articleId") { type = NavType.LongType }),
+                    ) { backStackEntry ->
+                        ArticleScreen(
+                            graph = graph,
+                            articleId = backStackEntry.arguments?.getLong("articleId") ?: 0L,
                             onBack = { navController.popBackStack() },
                         )
                     }

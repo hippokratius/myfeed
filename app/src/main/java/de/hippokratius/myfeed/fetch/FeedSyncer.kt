@@ -174,6 +174,7 @@ class FeedSyncer(
                 link = item.link,
                 imageUrl = item.imageUrl,
                 thumbPath = null,
+                contentHtml = item.descriptionHtml,
                 publishedAt = item.publishedAtMillis ?: now,
                 fetchedAt = now,
                 groupId = null,

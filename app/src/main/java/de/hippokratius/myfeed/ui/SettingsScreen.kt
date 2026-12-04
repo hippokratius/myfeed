@@ -220,6 +220,23 @@ fun SettingsScreen(
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
+            SectionTitle(stringResource(R.string.settings_reader_title))
+            Text(
+                text = stringResource(R.string.settings_reader_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            SwitchRow(
+                label = stringResource(R.string.settings_reader_open_in_reader),
+                checked = settings.openInReader,
+                onCheckedChange = { checked ->
+                    scope.launch { graph.settingsRepository.setOpenInReader(checked) }
+                },
+            )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
             NextcloudSettingsSection(graph = graph, settings = settings)
         }
     }

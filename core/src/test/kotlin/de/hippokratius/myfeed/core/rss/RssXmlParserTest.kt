@@ -205,4 +205,74 @@ class RssXmlParserTest {
             RssXmlParser.parse("<html><body>Keine News</body></html>")
         }
     }
+
+    @Test
+    fun `rss description html is preserved for the reading mode`() {
+        val feed = RssXmlParser.parse(
+            """
+            <rss version="2.0">
+              <channel>
+                <title>T</title>
+                <item>
+                  <title>Artikel</title>
+                  <link>https://example.org/a</link>
+                  <description><![CDATA[<p>Erster <b>Absatz</b>.</p><p>Zweiter Absatz.</p>]]></description>
+                </item>
+              </channel>
+            </rss>
+            """.trimIndent(),
+        )
+        assertEquals(
+            "<p>Erster <b>Absatz</b>.</p><p>Zweiter Absatz.</p>",
+            feed.items.single().descriptionHtml,
+        )
+    }
+
+    @Test
+    fun `rss content encoded is used when description is missing`() {
+        val feed = RssXmlParser.parse(
+            """
+            <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+              <channel>
+                <title>T</title>
+                <item>
+                  <title>Artikel</title>
+                  <link>https://example.org/a</link>
+                  <content:encoded><![CDATA[<p>Voller Text mit <a href="https://example.org/x">Link</a>.</p>]]></content:encoded>
+                </item>
+              </channel>
+            </rss>
+            """.trimIndent(),
+        )
+        assertEquals(
+            "<p>Voller Text mit <a href=\"https://example.org/x\">Link</a>.</p>",
+            feed.items.single().descriptionHtml,
+        )
+    }
+
+    @Test
+    fun `atom content and summary are preserved for the reading mode`() {
+        val feed = RssXmlParser.parse(
+            """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <feed xmlns="http://www.w3.org/2005/Atom">
+              <title>T</title>
+              <entry>
+                <title>Mit Content</title>
+                <id>tag:example.org,2026:1</id>
+                <link href="https://example.org/1"/>
+                <content type="html"><![CDATA[<p>Aus content.</p>]]></content>
+              </entry>
+              <entry>
+                <title>Nur Summary</title>
+                <id>tag:example.org,2026:2</id>
+                <link href="https://example.org/2"/>
+                <summary type="html"><![CDATA[<p>Aus summary.</p>]]></summary>
+              </entry>
+            </feed>
+            """.trimIndent(),
+        )
+        assertEquals("<p>Aus content.</p>", feed.items[0].descriptionHtml)
+        assertEquals("<p>Aus summary.</p>", feed.items[1].descriptionHtml)
+    }
 }
