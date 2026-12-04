@@ -71,7 +71,6 @@ import coil.compose.AsyncImage
 import de.hippokratius.myfeed.AppGraph
 import de.hippokratius.myfeed.R
 import de.hippokratius.myfeed.data.ArticleEntity
-import de.hippokratius.myfeed.data.Origin
 import de.hippokratius.myfeed.settings.AppSettings
 import de.hippokratius.myfeed.settings.ReaderTheme
 import java.io.File
@@ -81,6 +80,12 @@ import kotlinx.coroutines.launch
 /** Escaped HTML-Sonderzeichen, bevor der Titel ins Lese-Dokument wandert. */
 private fun escapeHtml(text: String): String =
     text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+
+/** Ab so viel Plaintext gilt der Feed-Inhalt als Volltext – kein Nachladen nötig. */
+private const val FULLTEXT_TEASER_LIMIT = 600
+
+/** Mindestgewinn an Plaintext, damit ein nachgeladener Volltext den Teaser ersetzt. */
+private const val FULLTEXT_MIN_GAIN = 200
 
 /**
  * Leseansicht eines Artikels (optionaler Lesemodus). Öffnen archiviert und
@@ -110,22 +115,24 @@ fun ArticleScreen(
         graph.backendRegistry.current().markOpened(id, System.currentTimeMillis())
     }
 
-    // Volltext-Nachladen (Stufe 2): nur lokale Artikel ohne Feed-Inhalt, kein Retry in dieser Sitzung.
+    // Volltext-Nachladen: Der Feed-Inhalt ist oft nur ein Teaser (heise, viele
+    // WordPress-Feeds) – dann wird der Volltext vom Artikel-URL nachgeladen
+    // und ersetzt den Teaser, wenn er deutlich länger ist. Läuft für beide
+    // Origins; JS-lastige Seiten (z. B. AlternativeTo) scheitern an der
+    // Extraktion und behalten den Teaser bzw. den Browser-Hinweis.
     var fullTextFailed by remember(articleId) { mutableStateOf(false) }
     var showReaderSettings by remember { mutableStateOf(false) }
     LaunchedEffect(article?.id, article?.contentHtml) {
         val current = article ?: return@LaunchedEffect
-        if (current.origin == Origin.LOCAL &&
-            current.contentHtml.isNullOrBlank() &&
-            current.link.isNotBlank() &&
-            !fullTextFailed
-        ) {
-            val html = graph.articleContentFetcher.fetchFullText(current)
-            if (html != null) {
-                graph.articleDao.updateContent(current.id, html)
-            } else {
-                fullTextFailed = true
-            }
+        if (current.link.isBlank() || fullTextFailed) return@LaunchedEffect
+        val existingText = HtmlText.clean(current.contentHtml)
+        if (existingText.length >= FULLTEXT_TEASER_LIMIT) return@LaunchedEffect
+        val html = graph.articleContentFetcher.fetchFullText(current)
+        val extractedText = html?.let { HtmlText.clean(it) }.orEmpty()
+        if (extractedText.length > existingText.length + FULLTEXT_MIN_GAIN) {
+            graph.articleDao.updateContent(current.id, html)
+        } else {
+            fullTextFailed = true
         }
     }
 
@@ -202,7 +209,7 @@ fun ArticleScreen(
                 SourceRow(article = current, iconPath = feed?.iconPath)
 
                 val hasContent = !current.contentHtml.isNullOrBlank()
-                val showLoading = !hasContent && current.origin == Origin.LOCAL && !fullTextFailed
+                val showLoading = !hasContent && !fullTextFailed
                 when {
                     hasContent -> ArticleWebView(
                         html = current.contentHtml!!,
@@ -360,6 +367,9 @@ private fun buildArticleDocument(
     }
     val lineHeight = settings.readerLineHeightPercent / 100f
     val imageCss = if (showImages) "" else "img { display: none !important; }"
+    // Viele Artikel enthalten selbst eine H1 (WordPress-/Feed-HTML) – dann
+    // keine zweite injizieren.
+    val titleHeader = if (html.contains("<h1", ignoreCase = true)) "" else "<h1>${escapeHtml(title)}</h1>"
 
     return """<!DOCTYPE html>
 <html>
@@ -383,21 +393,26 @@ body {
 h1 { font-size: 1.45em; line-height: 1.25; margin: 0 0 0.4em; }
 h2, h3 { line-height: 1.3; }
 p { margin: 0 0 1em; }
-img { max-width: 100%; height: auto; border-radius: 8px; }
+/* Bildbrüche: Feed-/Artikel-HTML enthält oft Container mit festem Inline-
+   width (z. B. WordPress "wp-caption" mit style="width: 1148px") – dann
+   bezieht sich img max-width:100% auf diesen Container statt auf die Seite.
+   Deshalb Container UND Medien hart begrenzen, Media-Höhe immer automatisch. */
+img, picture, video, svg, iframe, embed, object { max-width: 100% !important; height: auto !important; }
+img { border-radius: 8px; }
+div, figure, table, blockquote, ul, ol, p, h1, h2, h3, h4, h5, h6 { max-width: 100%; }
 $imageCss
 figure { margin: 1em 0; }
-figcaption { font-size: 0.85em; opacity: 0.7; }
+figcaption, .wp-caption-text { font-size: 0.85em; opacity: 0.7; }
 a { color: $linkColorCss; }
 blockquote { margin: 1em 0; padding: 0.25em 1em; border-left: 3px solid rgba(128,128,128,0.5); }
 pre { white-space: pre-wrap; background: rgba(128,128,128,0.14); padding: 0.75em; border-radius: 8px; font-size: 0.9em; }
 code { background: rgba(128,128,128,0.14); padding: 0.1em 0.3em; border-radius: 4px; font-size: 0.92em; }
-table { border-collapse: collapse; width: 100%; }
+table { border-collapse: collapse; }
 th, td { border: 1px solid rgba(128,128,128,0.35); padding: 0.4em 0.6em; }
-video, iframe { max-width: 100%; }
 </style>
 </head>
 <body>
-<h1>${escapeHtml(title)}</h1>
+$titleHeader
 $html
 </body>
 </html>"""
