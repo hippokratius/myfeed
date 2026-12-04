@@ -128,10 +128,10 @@ fun ArticleScreen(
         if (current.link.isBlank() || fullTextFailed) return@LaunchedEffect
         val existingText = HtmlText.clean(current.contentHtml)
         if (existingText.length >= FULLTEXT_TEASER_LIMIT) return@LaunchedEffect
-        val html = graph.articleContentFetcher.fetchFullText(current)
-        val extractedText = html?.let { HtmlText.clean(it) }.orEmpty()
-        if (extractedText.length > existingText.length + FULLTEXT_MIN_GAIN) {
-            graph.articleDao.updateContent(current.id, html)
+        val full = graph.articleContentFetcher.fetchFullText(current)
+        val extractedText = full?.let { HtmlText.clean(it) }.orEmpty()
+        if (full != null && extractedText.length > existingText.length + FULLTEXT_MIN_GAIN) {
+            graph.articleDao.updateContent(current.id, full)
         } else {
             fullTextFailed = true
         }
