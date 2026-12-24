@@ -16,6 +16,7 @@ import de.hippokratius.myfeed.core.nextcloud.NewsItem
 import de.hippokratius.myfeed.core.nextcloud.NewsItemMapper
 import de.hippokratius.myfeed.core.nextcloud.NewsRoutes
 import de.hippokratius.myfeed.core.nextcloud.NewsSyncLogic
+import de.hippokratius.myfeed.core.paywall.PaywallDetector
 import de.hippokratius.myfeed.data.ArticleDao
 import de.hippokratius.myfeed.data.ArticleEntity
 import de.hippokratius.myfeed.data.FeedDao
@@ -197,15 +198,19 @@ class NextcloudNewsBackend(
                 val existing = existingByRemoteId[item.id]
 
                 if (existing == null) {
+                    val title = NewsItemMapper.title(item)
+                    val link = item.url ?: ""
+                    val contentHtml = NewsItemMapper.bodyHtml(item)
                     inserts += ArticleEntity(
                         feedId = feed.id,
                         sourceTitle = feed.title,
                         guid = NewsItemMapper.guid(item),
-                        title = NewsItemMapper.title(item),
-                        link = item.url ?: "",
+                        title = title,
+                        link = link,
                         imageUrl = NewsItemMapper.imageUrl(item),
                         thumbPath = null,
-                        contentHtml = NewsItemMapper.bodyHtml(item),
+                        contentHtml = contentHtml,
+                        paywall = PaywallDetector.isLikelyPaywalled(title, link, contentHtml),
                         publishedAt = NewsItemMapper.publishedAtMillis(item, now),
                         fetchedAt = now,
                         groupId = null,
@@ -224,14 +229,20 @@ class NextcloudNewsBackend(
                         ),
                         item,
                     )
-                    // archivedAt und thumbPath bleiben bewusst unangetastet.
+                    val title = NewsItemMapper.title(item)
+                    val link = item.url ?: existing.link
+                    val contentHtml = NewsItemMapper.bodyHtml(item) ?: existing.contentHtml
+                    // archivedAt, thumbPath und ein bereits gesetztes Verdikt
+                    // (auch die Korrektur „Kein Abo“) bleiben unangetastet.
                     updates += existing.copy(
                         feedId = feed.id,
                         sourceTitle = feed.title,
-                        title = NewsItemMapper.title(item),
-                        link = item.url ?: existing.link,
+                        title = title,
+                        link = link,
                         imageUrl = NewsItemMapper.imageUrl(item) ?: existing.imageUrl,
-                        contentHtml = NewsItemMapper.bodyHtml(item) ?: existing.contentHtml,
+                        contentHtml = contentHtml,
+                        paywall = existing.paywall
+                            ?: PaywallDetector.isLikelyPaywalled(title, link, contentHtml),
                         publishedAt = NewsItemMapper.publishedAtMillis(item, existing.publishedAt),
                         readAt = merged.readAt,
                         bookmarkedAt = merged.bookmarkedAt,

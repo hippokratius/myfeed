@@ -151,4 +151,20 @@
     <string name="article_loading_content">Volltext wird geladen …</string>
     <string name="action_read">Im Lesemodus öffnen</string>
     <string name="action_open_in_browser">Im Browser öffnen</string>
+
+    <string name="paywall_badge">Abo</string>
+    <string name="paywall_badge_description">Vermutlich Paywall – wahrscheinlich nur mit Abo lesbar</string>
+    <string name="paywall_warning_title">Vermutlich Paywall</string>
+    <string name="paywall_warning_message">„%1$s“ ist wahrscheinlich nur mit Abo lesbar. Der Browser öffnet den Artikel trotzdem.</string>
+    <string name="paywall_warning_open">Trotzdem öffnen</string>
+    <string name="paywall_warning_mark_free">Kein Abo – falsch erkannt</string>
+    <string name="paywall_reader_notice">Vermutlich Paywall: Dieser Artikel ist womöglich nur mit Abo vollständig lesbar.</string>
+    <string name="paywall_reader_mark_free">Kein Abo</string>
+    <string name="settings_paywall_title">Paywall-Tracker</string>
+    <string name="settings_paywall_hint">MyFeed schätzt anhand von Titel, Feed-Text und geladenen Seiten, ob ein Artikel vermutlich nur mit Abo lesbar ist – und warnt beim Öffnen. Die Auswertung umfasst die aktuell aufbewahrten Artikel.</string>
+    <string name="settings_paywall_warn">Beim Öffnen im Browser warnen</string>
+    <string name="settings_paywall_summary">%1$d von %2$d Artikeln vermutlich mit Paywall (%3$d %%)</string>
+    <string name="settings_paywall_source_count">%1$d von %2$d · %3$d %%</string>
+    <string name="settings_paywall_empty">Noch keine Artikel ausgewertet.</string>
+    <string name="settings_paywall_none">Bisher keine Paywall-Artikel erkannt.</string>
 </resources>

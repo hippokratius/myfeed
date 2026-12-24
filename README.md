@@ -24,6 +24,11 @@ vermutlich über dasselbe Thema berichten, werden zu einer Karte gruppiert.
   (Horizontal scrollbare Listen sind in App-Widgets technisch nicht möglich,
   daher die vertikale Kompakt-Darstellung.)
 - **Tap = Browser**: Jeder Artikel öffnet direkt im Browser
+- **Paywall-Tracker**: MyFeed schätzt anhand von Titel, Feed-Text und geladener
+  Artikelseite, ob ein Artikel vermutlich nur mit Abo lesbar ist. Solche
+  Artikel tragen ein „Abo“-Abzeichen; vor dem Öffnen im Browser warnt die App
+  („Kein Abo“ verwirft einen Fehlalarm dauerhaft), und die Einstellungen
+  zeigen eine Auswertung pro Quelle.
 - **Gelesen-Status**: Der Reader zeigt alle Artikel (kein 40er-Limit mehr);
   Artikel, über die von oben nach unten hinweggescrollt wurde, gelten als
   gelesen, werden ausgegraut dargestellt und lassen sich per Augen-Symbol

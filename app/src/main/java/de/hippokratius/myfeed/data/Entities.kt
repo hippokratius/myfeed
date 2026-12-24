@@ -97,6 +97,18 @@ data class ArticleEntity(
     /** Stern-Status geändert, aber noch nicht zum Server gepusht. */
     @ColumnInfo(defaultValue = "0")
     val pendingStarSync: Boolean = false,
+    /**
+     * Paywall-Verdikt: `true` = vermutlich hinter einer Bezahlschranke,
+     * `false` = als frei bewertet (auch per „Kein Abo“ bestätigt), `null` =
+     * noch nicht bewertet (Bestandsdaten aus DB-Version < 8).
+     */
+    val paywall: Boolean? = null,
+    /**
+     * Nutzer hat „Kein Abo“ gewählt: Die Seitenerkennung der Leseansicht
+     * überschreibt das Verdikt dann nicht mehr.
+     */
+    @ColumnInfo(defaultValue = "0")
+    val paywallDismissed: Boolean = false,
 ) {
     val isRead: Boolean get() = readAt != null
     val isBookmarked: Boolean get() = bookmarkedAt != null

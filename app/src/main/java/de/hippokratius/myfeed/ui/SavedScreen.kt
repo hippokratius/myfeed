@@ -46,6 +46,7 @@ import de.hippokratius.myfeed.R
 import de.hippokratius.myfeed.data.ArticleEntity
 import de.hippokratius.myfeed.settings.AppSettings
 import java.io.File
+import kotlinx.coroutines.launch
 
 /**
  * Extralisten für gemerkte und geöffnete Artikel: Der Lesezeichen-Tab zeigt
@@ -99,16 +100,25 @@ fun SavedScreen(
             }
             val articles = if (selectedTab == 0) bookmarked else archived
             val openInReader = settings.openInReader
-            val onOpen: (ArticleEntity) -> Unit = { article ->
-                if (openInReader) {
-                    onOpenReader(article.id)
+            // Vermutlich paywallede Artikel fragen vor dem Browser-Öffnen nach.
+            var paywallPrompt by remember { mutableStateOf<ArticleEntity?>(null) }
+            val openInBrowser: (ArticleEntity) -> Unit = { article ->
+                if (shouldWarnPaywall(settings, article)) {
+                    paywallPrompt = article
                 } else {
                     openArticleAndArchive(context, graph, article)
                 }
             }
+            val onOpen: (ArticleEntity) -> Unit = { article ->
+                if (openInReader) {
+                    onOpenReader(article.id)
+                } else {
+                    openInBrowser(article)
+                }
+            }
             val onSecondaryAction: (ArticleEntity) -> Unit = { article ->
                 if (openInReader) {
-                    openArticleAndArchive(context, graph, article)
+                    openInBrowser(article)
                 } else {
                     onOpenReader(article.id)
                 }
@@ -140,6 +150,21 @@ fun SavedScreen(
                         HorizontalDivider()
                     }
                 }
+            }
+
+            paywallPrompt?.let { article ->
+                PaywallWarningDialog(
+                    article = article,
+                    onOpen = {
+                        paywallPrompt = null
+                        openArticleAndArchive(context, graph, article)
+                    },
+                    onMarkFree = {
+                        paywallPrompt = null
+                        graph.applicationScope.launch { graph.articleDao.dismissPaywall(article.id) }
+                    },
+                    onDismiss = { paywallPrompt = null },
+                )
             }
         }
     }

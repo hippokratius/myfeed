@@ -5,6 +5,7 @@ import de.hippokratius.myfeed.core.catalog.FeedUrls
 import de.hippokratius.myfeed.core.discovery.DiscoveredFeed
 import de.hippokratius.myfeed.core.discovery.FeedLinkFinder
 import de.hippokratius.myfeed.core.model.ParsedFeed
+import de.hippokratius.myfeed.core.paywall.PaywallDetector
 import de.hippokratius.myfeed.core.rss.RssXmlParser
 import de.hippokratius.myfeed.data.ArticleDao
 import de.hippokratius.myfeed.data.ArticleEntity
@@ -175,6 +176,7 @@ class FeedSyncer(
                 imageUrl = item.imageUrl,
                 thumbPath = null,
                 contentHtml = item.descriptionHtml,
+                paywall = PaywallDetector.isLikelyPaywalled(item.title, item.link, item.descriptionHtml),
                 publishedAt = item.publishedAtMillis ?: now,
                 fetchedAt = now,
                 groupId = null,

@@ -3,6 +3,7 @@ package de.hippokratius.myfeed.fetch
 import android.content.Context
 import de.hippokratius.myfeed.core.grouping.ClusterCandidate
 import de.hippokratius.myfeed.core.grouping.TopicClusterer
+import de.hippokratius.myfeed.core.paywall.PaywallDetector
 import de.hippokratius.myfeed.data.ArticleDao
 import de.hippokratius.myfeed.data.ArticleEntity
 import de.hippokratius.myfeed.data.FeedDao
@@ -65,8 +66,23 @@ class SyncPostProcessor(
         )
 
         regroup(settings, origin)
+        backfillPaywallFlags()
         settingsRepository.setLastSyncMillis(System.currentTimeMillis())
         RssWidget.updateAll(context)
+    }
+
+    /**
+     * Trägt das Paywall-Verdikt für Bestandsartikel nach, die vor der
+     * Datenbank-Migration (Version < 8) gespeichert wurden. Läuft in jedem
+     * Sync, ist aber nach dem ersten Durchlauf ein leerer Select.
+     */
+    private suspend fun backfillPaywallFlags() {
+        for (article in articleDao.withUnknownPaywall()) {
+            articleDao.setPaywall(
+                article.id,
+                PaywallDetector.isLikelyPaywalled(article.title, article.link, article.contentHtml),
+            )
+        }
     }
 
     /** Gruppierung neu berechnen (auch ohne Netz-Sync, z. B. nach Settings-Änderung). */

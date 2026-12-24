@@ -189,19 +189,28 @@ fun ReaderScreen(
     }
 
     val openInReader = settings.openInReader
+    // Vermutlich paywallede Artikel fragen vor dem Browser-Öffnen nach.
+    var paywallPrompt by remember { mutableStateOf<ArticleEntity?>(null) }
+    val openInBrowser: (ArticleEntity) -> Unit = { article ->
+        if (shouldWarnPaywall(settings, article)) {
+            paywallPrompt = article
+        } else {
+            openArticleAndArchive(context, graph, article)
+        }
+    }
     // Standard-Aktion beim Tippen: je nach Einstellung Lesemodus oder Browser.
     val onOpen: (ArticleEntity) -> Unit = { article ->
         if (openInReader) {
             onOpenArticle(article.id)
         } else {
-            openArticleAndArchive(context, graph, article)
+            openInBrowser(article)
         }
     }
     // Sekundärer Button pro Kachel: immer die jeweils andere Aktion, damit
     // sowohl Lesemodus als auch Browser von jeder Kachel aus erreichbar sind.
     val onSecondaryAction: (ArticleEntity) -> Unit = { article ->
         if (openInReader) {
-            openArticleAndArchive(context, graph, article)
+            openInBrowser(article)
         } else {
             onOpenArticle(article.id)
         }
@@ -526,6 +535,23 @@ fun ReaderScreen(
                 }
             }
         }
+    }
+
+    // Paywall-Warnung: erscheint nur, wenn der Artikel im Browser geöffnet
+    // würde (im Lesemodus zeigt die Leseansicht selbst den Hinweisstreifen).
+    paywallPrompt?.let { article ->
+        PaywallWarningDialog(
+            article = article,
+            onOpen = {
+                paywallPrompt = null
+                openArticleAndArchive(context, graph, article)
+            },
+            onMarkFree = {
+                paywallPrompt = null
+                graph.applicationScope.launch { graph.articleDao.dismissPaywall(article.id) }
+            },
+            onDismiss = { paywallPrompt = null },
+        )
     }
 }
 
@@ -866,7 +892,14 @@ private fun SourceBadge(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            // fill = false: Das Abzeichen steht direkt nach dem Namen und
+            // wandert nicht ans rechte Ende der Quellenzeile.
+            modifier = Modifier.weight(1f, fill = false),
         )
+        if (article.paywall == true) {
+            Spacer(modifier = Modifier.width(4.dp))
+            PaywallBadge()
+        }
     }
 }
 

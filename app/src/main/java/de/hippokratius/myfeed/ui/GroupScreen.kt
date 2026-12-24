@@ -45,6 +45,7 @@ import de.hippokratius.myfeed.data.ArticleEntity
 import de.hippokratius.myfeed.settings.AppSettings
 import java.io.File
 import java.net.URLDecoder
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,11 +64,20 @@ fun GroupScreen(
         if (filter.isEmpty) allArticles else allArticles.filterNot { filter.matches(it.title) }
     }
     val openInReader = settings.openInReader
+    // Vermutlich paywallede Artikel fragen vor dem Browser-Öffnen nach.
+    var paywallPrompt by remember { mutableStateOf<ArticleEntity?>(null) }
+    val openInBrowser: (ArticleEntity) -> Unit = { article ->
+        if (shouldWarnPaywall(settings, article)) {
+            paywallPrompt = article
+        } else {
+            openArticleAndArchive(context, graph, article)
+        }
+    }
     val onOpen: (ArticleEntity) -> Unit = { article ->
-        if (openInReader) onOpenReader(article.id) else openArticleAndArchive(context, graph, article)
+        if (openInReader) onOpenReader(article.id) else openInBrowser(article)
     }
     val onSecondaryAction: (ArticleEntity) -> Unit = { article ->
-        if (openInReader) openArticleAndArchive(context, graph, article) else onOpenReader(article.id)
+        if (openInReader) openInBrowser(article) else onOpenReader(article.id)
     }
 
     Scaffold(
@@ -95,6 +105,21 @@ fun GroupScreen(
                 HorizontalDivider()
             }
         }
+    }
+
+    paywallPrompt?.let { article ->
+        PaywallWarningDialog(
+            article = article,
+            onOpen = {
+                paywallPrompt = null
+                openArticleAndArchive(context, graph, article)
+            },
+            onMarkFree = {
+                paywallPrompt = null
+                graph.applicationScope.launch { graph.articleDao.dismissPaywall(article.id) }
+            },
+            onDismiss = { paywallPrompt = null },
+        )
     }
 }
 
