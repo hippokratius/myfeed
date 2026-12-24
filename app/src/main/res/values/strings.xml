@@ -64,6 +64,9 @@
     <string name="category_all">Alle</string>
     <string name="category_none">Ohne Kategorie</string>
     <string name="category_header_count">%1$s (%2$d)</string>
+    <string name="discover_intro_title">Feeds entdecken</string>
+    <string name="discover_intro_subtitle">%1$d kuratierte Feeds in %2$d Themen – mit einem Tipp hinzugefügt.</string>
+    <string name="discover_category_count">%1$d Feeds</string>
 
     <string name="feed_delete_confirm_title">Feed löschen?</string>
     <string name="feed_delete_confirm_message">„%1$s“ und alle zugehörigen Artikel werden entfernt.</string>
