@@ -70,6 +70,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import coil.compose.AsyncImage
 import de.hippokratius.myfeed.AppGraph
 import de.hippokratius.myfeed.R
+import de.hippokratius.myfeed.core.reading.FeedContentCleaner
 import de.hippokratius.myfeed.core.rss.HtmlText
 import de.hippokratius.myfeed.data.ArticleEntity
 import de.hippokratius.myfeed.settings.AppSettings
@@ -126,7 +127,9 @@ fun ArticleScreen(
     LaunchedEffect(article?.id, article?.contentHtml) {
         val current = article ?: return@LaunchedEffect
         if (current.link.isBlank() || fullTextFailed) return@LaunchedEffect
-        val existingText = HtmlText.clean(current.contentHtml)
+        // Erst bereinigen: Feed-Anhänge wie „Zum Beitrag: …“ plus Affiliate- und
+        // Social-Kästen blähen die Textlänge auf und verhindern sonst das Nachladen.
+        val existingText = HtmlText.clean(FeedContentCleaner.clean(current.contentHtml))
         if (existingText.length >= FULLTEXT_TEASER_LIMIT) return@LaunchedEffect
         val full = graph.articleContentFetcher.fetchFullText(current)
         val extractedText = full?.let { HtmlText.clean(it) }.orEmpty()
@@ -209,11 +212,16 @@ fun ArticleScreen(
             Column(modifier = Modifier.fillMaxSize().padding(padding)) {
                 SourceRow(article = current, iconPath = feed?.iconPath)
 
-                val hasContent = !current.contentHtml.isNullOrBlank()
+                // Bereinigt anzeigen, damit auch ältere, bereits gespeicherte
+                // Feed-Inhalte ohne Werbe-Anhänge erscheinen.
+                val displayHtml = remember(current.id, current.contentHtml) {
+                    FeedContentCleaner.clean(current.contentHtml).orEmpty()
+                }
+                val hasContent = displayHtml.isNotBlank()
                 val showLoading = !hasContent && !fullTextFailed
                 when {
                     hasContent -> ArticleWebView(
-                        html = current.contentHtml!!,
+                        html = displayHtml,
                         title = current.title,
                         baseUrl = current.link,
                         settings = settings,

@@ -16,6 +16,7 @@ import de.hippokratius.myfeed.core.nextcloud.NewsItem
 import de.hippokratius.myfeed.core.nextcloud.NewsItemMapper
 import de.hippokratius.myfeed.core.nextcloud.NewsRoutes
 import de.hippokratius.myfeed.core.nextcloud.NewsSyncLogic
+import de.hippokratius.myfeed.core.reading.FeedContentCleaner
 import de.hippokratius.myfeed.data.ArticleDao
 import de.hippokratius.myfeed.data.ArticleEntity
 import de.hippokratius.myfeed.data.FeedDao
@@ -205,7 +206,7 @@ class NextcloudNewsBackend(
                         link = item.url ?: "",
                         imageUrl = NewsItemMapper.imageUrl(item),
                         thumbPath = null,
-                        contentHtml = NewsItemMapper.bodyHtml(item),
+                        contentHtml = FeedContentCleaner.clean(NewsItemMapper.bodyHtml(item)),
                         publishedAt = NewsItemMapper.publishedAtMillis(item, now),
                         fetchedAt = now,
                         groupId = null,
@@ -231,7 +232,7 @@ class NextcloudNewsBackend(
                         title = NewsItemMapper.title(item),
                         link = item.url ?: existing.link,
                         imageUrl = NewsItemMapper.imageUrl(item) ?: existing.imageUrl,
-                        contentHtml = NewsItemMapper.bodyHtml(item) ?: existing.contentHtml,
+                        contentHtml = FeedContentCleaner.clean(NewsItemMapper.bodyHtml(item)) ?: existing.contentHtml,
                         publishedAt = NewsItemMapper.publishedAtMillis(item, existing.publishedAt),
                         readAt = merged.readAt,
                         bookmarkedAt = merged.bookmarkedAt,

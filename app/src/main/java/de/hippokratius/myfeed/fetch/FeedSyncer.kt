@@ -5,6 +5,7 @@ import de.hippokratius.myfeed.core.catalog.FeedUrls
 import de.hippokratius.myfeed.core.discovery.DiscoveredFeed
 import de.hippokratius.myfeed.core.discovery.FeedLinkFinder
 import de.hippokratius.myfeed.core.model.ParsedFeed
+import de.hippokratius.myfeed.core.reading.FeedContentCleaner
 import de.hippokratius.myfeed.core.rss.RssXmlParser
 import de.hippokratius.myfeed.data.ArticleDao
 import de.hippokratius.myfeed.data.ArticleEntity
@@ -174,7 +175,7 @@ class FeedSyncer(
                 link = item.link,
                 imageUrl = item.imageUrl,
                 thumbPath = null,
-                contentHtml = item.descriptionHtml,
+                contentHtml = FeedContentCleaner.clean(item.descriptionHtml),
                 publishedAt = item.publishedAtMillis ?: now,
                 fetchedAt = now,
                 groupId = null,
