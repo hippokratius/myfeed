@@ -36,4 +36,8 @@ object NewsItemMapper {
     /** Titel-Fallback: HTML-bereinigt, notfalls die URL. */
     fun title(item: NewsItem): String =
         HtmlText.clean(item.title).ifBlank { item.url ?: "" }
+
+    /** Roher HTML-Body für die Leseansicht; leer/fehlend → null. */
+    fun bodyHtml(item: NewsItem): String? =
+        item.body?.takeIf { it.isNotBlank() }
 }

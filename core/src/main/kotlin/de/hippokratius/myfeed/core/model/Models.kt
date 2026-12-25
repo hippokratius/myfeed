@@ -8,6 +8,11 @@ data class RssItem(
     val imageUrl: String? = null,
     /** Veröffentlichungszeitpunkt in Epoch-Millis, null wenn nicht parsebar. */
     val publishedAtMillis: Long? = null,
+    /**
+     * Roher HTML-Inhalt (RSS description/content:encoded, Atom content/summary) –
+     * Grundlage der Leseansicht. Null, wenn der Feed keinen Inhalt liefert.
+     */
+    val descriptionHtml: String? = null,
 )
 
 /** Ergebnis des Parsens eines Feeds. */

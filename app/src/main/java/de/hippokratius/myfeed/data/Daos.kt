@@ -41,6 +41,10 @@ interface FeedDao {
     @Query("UPDATE feeds SET iconUrl = :iconUrl, iconPath = :iconPath WHERE id = :id")
     suspend fun updateIcon(id: Long, iconUrl: String?, iconPath: String?)
 
+    /** Einzelner Feed für die Leseansicht (Favicon der Quellenzeile). */
+    @Query("SELECT * FROM feeds WHERE id = :id")
+    fun observeById(id: Long): Flow<FeedEntity?>
+
     @Query(
         "SELECT DISTINCT category FROM feeds WHERE origin = :origin " +
             "AND category IS NOT NULL AND category != '' ORDER BY category COLLATE NOCASE",
@@ -219,6 +223,14 @@ interface ArticleDao {
 
     @Query("UPDATE articles SET thumbPath = :path WHERE id = :id")
     suspend fun setThumbPath(id: Long, path: String?)
+
+    /** Einzelartikel für die Leseansicht (reagiert auf Volltext-Nachladen). */
+    @Query("SELECT * FROM articles WHERE id = :id")
+    fun observeById(id: Long): Flow<ArticleEntity?>
+
+    /** Speichert nachgeladenen Volltext; bei gelöschten Artikeln ein No-op. */
+    @Query("UPDATE articles SET contentHtml = :contentHtml WHERE id = :id")
+    suspend fun updateContent(id: Long, contentHtml: String)
 
     /** Beide Herkünfte – nur fürs Aufräumen des Thumbnail-Caches. */
     @Query("SELECT id FROM articles")

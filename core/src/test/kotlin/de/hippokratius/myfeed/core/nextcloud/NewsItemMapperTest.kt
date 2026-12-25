@@ -83,4 +83,11 @@ class NewsItemMapperTest {
         assertEquals("Ein Titel", NewsItemMapper.title(item(title = "Ein&nbsp;<b>Titel</b>")))
         assertEquals("https://u.de", NewsItemMapper.title(item(url = "https://u.de")))
     }
+
+    @Test
+    fun `body html passes through and blanks become null`() {
+        assertEquals("<p>Hallo</p>", NewsItemMapper.bodyHtml(item(body = "<p>Hallo</p>")))
+        assertNull(NewsItemMapper.bodyHtml(item(body = "  ")))
+        assertNull(NewsItemMapper.bodyHtml(item(body = null)))
+    }
 }

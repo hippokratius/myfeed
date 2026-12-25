@@ -125,6 +125,7 @@ fun ReaderScreen(
     onOpenSettings: () -> Unit,
     onOpenGroup: (String) -> Unit,
     onOpenSaved: () -> Unit,
+    onOpenArticle: (Long) -> Unit,
 ) {
     val context = LocalContext.current
     val settings by graph.settingsRepository.settings.collectAsState(initial = AppSettings())
@@ -187,8 +188,23 @@ fun ReaderScreen(
         feeds.mapNotNull { feed -> feed.iconPath?.let { feed.id to it } }.toMap()
     }
 
-    val onOpenArticle: (ArticleEntity) -> Unit = { article ->
-        openArticleAndArchive(context, graph, article)
+    val openInReader = settings.openInReader
+    // Standard-Aktion beim Tippen: je nach Einstellung Lesemodus oder Browser.
+    val onOpen: (ArticleEntity) -> Unit = { article ->
+        if (openInReader) {
+            onOpenArticle(article.id)
+        } else {
+            openArticleAndArchive(context, graph, article)
+        }
+    }
+    // Sekundärer Button pro Kachel: immer die jeweils andere Aktion, damit
+    // sowohl Lesemodus als auch Browser von jeder Kachel aus erreichbar sind.
+    val onSecondaryAction: (ArticleEntity) -> Unit = { article ->
+        if (openInReader) {
+            openArticleAndArchive(context, graph, article)
+        } else {
+            onOpenArticle(article.id)
+        }
     }
     val onToggleBookmark: (ArticleEntity) -> Unit = { article ->
         toggleBookmark(graph, article)
@@ -487,7 +503,9 @@ fun ReaderScreen(
                                         article = entry.article,
                                         showImages = settings.showImages,
                                         iconPath = feedIcons[entry.article.feedId],
-                                        onOpen = onOpenArticle,
+                                        onOpen = onOpen,
+                                        onSecondaryAction = onSecondaryAction,
+                                        secondaryIsReader = !openInReader,
                                         onToggleBookmark = onToggleBookmark,
                                     )
                                     is WidgetEntry.Group -> GroupItem(
@@ -495,7 +513,9 @@ fun ReaderScreen(
                                         showImages = settings.showImages,
                                         feedIcons = feedIcons,
                                         onOpenGroup = onOpenGroup,
-                                        onOpen = onOpenArticle,
+                                        onOpen = onOpen,
+                                        onSecondaryAction = onSecondaryAction,
+                                        secondaryIsReader = !openInReader,
                                         onToggleBookmark = onToggleBookmark,
                                     )
                                 }
@@ -572,6 +592,8 @@ private fun LargeArticleItem(
     showImages: Boolean,
     iconPath: String?,
     onOpen: (ArticleEntity) -> Unit,
+    onSecondaryAction: (ArticleEntity) -> Unit,
+    secondaryIsReader: Boolean,
     onToggleBookmark: (ArticleEntity) -> Unit,
 ) {
     Column(
@@ -600,7 +622,7 @@ private fun LargeArticleItem(
             )
             Spacer(modifier = Modifier.height(10.dp))
         }
-        SourceLine(article, iconPath, onToggleBookmark)
+        SourceLine(article, iconPath, onSecondaryAction, secondaryIsReader, onToggleBookmark)
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = article.title,
@@ -622,6 +644,8 @@ private fun GroupItem(
     feedIcons: Map<Long, String>,
     onOpenGroup: (String) -> Unit,
     onOpen: (ArticleEntity) -> Unit,
+    onSecondaryAction: (ArticleEntity) -> Unit,
+    secondaryIsReader: Boolean,
     onToggleBookmark: (ArticleEntity) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -630,6 +654,8 @@ private fun GroupItem(
             showImages = showImages,
             iconPath = feedIcons[group.main.feedId],
             onOpen = onOpen,
+            onSecondaryAction = onSecondaryAction,
+            secondaryIsReader = secondaryIsReader,
             onToggleBookmark = onToggleBookmark,
         )
         LazyRow(
@@ -643,6 +669,8 @@ private fun GroupItem(
                     showImages = showImages,
                     iconPath = feedIcons[related.feedId],
                     onOpen = onOpen,
+                    onSecondaryAction = onSecondaryAction,
+                    secondaryIsReader = secondaryIsReader,
                     onToggleBookmark = onToggleBookmark,
                 )
             }
@@ -667,6 +695,8 @@ private fun RelatedCard(
     showImages: Boolean,
     iconPath: String?,
     onOpen: (ArticleEntity) -> Unit,
+    onSecondaryAction: (ArticleEntity) -> Unit,
+    secondaryIsReader: Boolean,
     onToggleBookmark: (ArticleEntity) -> Unit,
 ) {
     Surface(
@@ -719,6 +749,11 @@ private fun RelatedCard(
                     maxLines = 1,
                     modifier = Modifier.weight(1f),
                 )
+                SecondaryActionIcon(
+                    opensReader = secondaryIsReader,
+                    tint = color,
+                    onClick = { onSecondaryAction(article) },
+                )
                 BookmarkIcon(article, tint = color, onToggleBookmark = onToggleBookmark)
                 ShareIcon(article, tint = color)
             }
@@ -726,11 +761,13 @@ private fun RelatedCard(
     }
 }
 
-/** Quellenzeile: Feed-Logo und Name links, Zeit, Lesezeichen und Teilen rechts. */
+/** Quellenzeile: Feed-Logo und Name links, Zeit, Leseaktion, Lesezeichen und Teilen rechts. */
 @Composable
 private fun SourceLine(
     article: ArticleEntity,
     iconPath: String?,
+    onSecondaryAction: (ArticleEntity) -> Unit,
+    secondaryIsReader: Boolean,
     onToggleBookmark: (ArticleEntity) -> Unit,
 ) {
     val color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -747,9 +784,40 @@ private fun SourceLine(
             maxLines = 1,
         )
         Spacer(modifier = Modifier.width(4.dp))
+        SecondaryActionIcon(
+            opensReader = secondaryIsReader,
+            tint = color,
+            onClick = { onSecondaryAction(article) },
+        )
         BookmarkIcon(article, tint = color, onToggleBookmark = onToggleBookmark)
         ShareIcon(article, tint = color)
     }
+}
+
+/**
+ * Sekundäraktion der Artikelkachel: öffnet den Lesemodus bzw. den Browser –
+ * je nach Standard-Einstellung die jeweils andere Aktion als das Tippen.
+ */
+@Composable
+internal fun SecondaryActionIcon(
+    opensReader: Boolean,
+    tint: Color,
+    onClick: () -> Unit,
+) {
+    Icon(
+        painter = painterResource(
+            if (opensReader) R.drawable.ic_read else R.drawable.ic_open_in_browser,
+        ),
+        contentDescription = stringResource(
+            if (opensReader) R.string.action_read else R.string.action_open_in_browser,
+        ),
+        tint = tint,
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(onClick = onClick)
+            .padding(6.dp)
+            .size(20.dp),
+    )
 }
 
 /** Lesezeichen-Umschalter, gleiche Kompaktform wie [ShareIcon]. */
@@ -818,14 +886,14 @@ private fun ShareIcon(article: ArticleEntity, tint: Color) {
     )
 }
 
-private fun relativeTime(article: ArticleEntity): String =
+internal fun relativeTime(article: ArticleEntity): String =
     DateUtils.getRelativeTimeSpanString(
         article.publishedAt,
         System.currentTimeMillis(),
         DateUtils.MINUTE_IN_MILLIS,
     ).toString()
 
-private fun openLink(context: android.content.Context, link: String) {
+internal fun openLink(context: android.content.Context, link: String) {
     runCatching {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
     }

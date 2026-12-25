@@ -52,13 +52,22 @@ fun GroupScreen(
     graph: AppGraph,
     groupId: String,
     onBack: () -> Unit,
+    onOpenReader: (Long) -> Unit,
 ) {
+    val context = LocalContext.current
     val decodedGroupId = runCatching { URLDecoder.decode(groupId, "UTF-8") }.getOrDefault(groupId)
     val allArticles by graph.articleDao.observeGroup(decodedGroupId).collectAsState(initial = emptyList())
     val settings by graph.settingsRepository.settings.collectAsState(initial = AppSettings())
     val articles = remember(allArticles, settings.filterWords) {
         val filter = WordFilter(settings.filterWords)
         if (filter.isEmpty) allArticles else allArticles.filterNot { filter.matches(it.title) }
+    }
+    val openInReader = settings.openInReader
+    val onOpen: (ArticleEntity) -> Unit = { article ->
+        if (openInReader) onOpenReader(article.id) else openArticleAndArchive(context, graph, article)
+    }
+    val onSecondaryAction: (ArticleEntity) -> Unit = { article ->
+        if (openInReader) openArticleAndArchive(context, graph, article) else onOpenReader(article.id)
     }
 
     Scaffold(
@@ -75,7 +84,14 @@ fun GroupScreen(
     ) { padding ->
         LazyColumn(modifier = Modifier.fillMaxSize().padding(padding)) {
             items(articles, key = { it.id }) { article ->
-                ArticleRow(article, graph, settings.showImages)
+                ArticleRow(
+                    article = article,
+                    graph = graph,
+                    showImages = settings.showImages,
+                    onOpen = onOpen,
+                    onSecondaryAction = onSecondaryAction,
+                    secondaryIsReader = !openInReader,
+                )
                 HorizontalDivider()
             }
         }
@@ -83,12 +99,19 @@ fun GroupScreen(
 }
 
 @Composable
-private fun ArticleRow(article: ArticleEntity, graph: AppGraph, showImages: Boolean) {
+private fun ArticleRow(
+    article: ArticleEntity,
+    graph: AppGraph,
+    showImages: Boolean,
+    onOpen: (ArticleEntity) -> Unit,
+    onSecondaryAction: (ArticleEntity) -> Unit,
+    secondaryIsReader: Boolean,
+) {
     val context = LocalContext.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { openArticleAndArchive(context, graph, article) }
+            .clickable { onOpen(article) }
             .padding(16.dp)
             .alpha(if (article.isRead) 0.45f else 1f),
         verticalAlignment = Alignment.CenterVertically,
@@ -125,6 +148,11 @@ private fun ArticleRow(article: ArticleEntity, graph: AppGraph, showImages: Bool
                     .clip(RoundedCornerShape(8.dp)),
             )
         }
+        SecondaryActionIcon(
+            opensReader = secondaryIsReader,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            onClick = { onSecondaryAction(article) },
+        )
         BookmarkIcon(
             article = article,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,

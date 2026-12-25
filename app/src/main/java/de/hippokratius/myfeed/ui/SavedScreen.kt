@@ -58,7 +58,9 @@ import java.io.File
 fun SavedScreen(
     graph: AppGraph,
     onBack: () -> Unit,
+    onOpenReader: (Long) -> Unit,
 ) {
+    val context = LocalContext.current
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val settings by graph.settingsRepository.settings.collectAsState(initial = AppSettings())
     val origin = settings.activeOrigin
@@ -96,6 +98,21 @@ fun SavedScreen(
                 )
             }
             val articles = if (selectedTab == 0) bookmarked else archived
+            val openInReader = settings.openInReader
+            val onOpen: (ArticleEntity) -> Unit = { article ->
+                if (openInReader) {
+                    onOpenReader(article.id)
+                } else {
+                    openArticleAndArchive(context, graph, article)
+                }
+            }
+            val onSecondaryAction: (ArticleEntity) -> Unit = { article ->
+                if (openInReader) {
+                    openArticleAndArchive(context, graph, article)
+                } else {
+                    onOpenReader(article.id)
+                }
+            }
             if (articles.isEmpty()) {
                 Text(
                     text = stringResource(
@@ -112,7 +129,14 @@ fun SavedScreen(
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
                     items(articles, key = { it.id }) { article ->
-                        SavedArticleRow(article, graph, settings.showImages)
+                        SavedArticleRow(
+                            article = article,
+                            graph = graph,
+                            showImages = settings.showImages,
+                            onOpen = onOpen,
+                            onSecondaryAction = onSecondaryAction,
+                            secondaryIsReader = !openInReader,
+                        )
                         HorizontalDivider()
                     }
                 }
@@ -122,12 +146,19 @@ fun SavedScreen(
 }
 
 @Composable
-private fun SavedArticleRow(article: ArticleEntity, graph: AppGraph, showImages: Boolean) {
+private fun SavedArticleRow(
+    article: ArticleEntity,
+    graph: AppGraph,
+    showImages: Boolean,
+    onOpen: (ArticleEntity) -> Unit,
+    onSecondaryAction: (ArticleEntity) -> Unit,
+    secondaryIsReader: Boolean,
+) {
     val context = LocalContext.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { openArticleAndArchive(context, graph, article) }
+            .clickable { onOpen(article) }
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -163,6 +194,11 @@ private fun SavedArticleRow(article: ArticleEntity, graph: AppGraph, showImages:
                     .clip(RoundedCornerShape(8.dp)),
             )
         }
+        SecondaryActionIcon(
+            opensReader = secondaryIsReader,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            onClick = { onSecondaryAction(article) },
+        )
         BookmarkIcon(
             article = article,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,

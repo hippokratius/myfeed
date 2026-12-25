@@ -72,6 +72,11 @@ data class ArticleEntity(
     val imageUrl: String?,
     /** Pfad zum lokal gecachten, verkleinerten Thumbnail. */
     val thumbPath: String?,
+    /**
+     * Roher HTML-Inhalt für die Leseansicht: Feed-Beschreibung beim Sync,
+     * später optional durch den Volltext-Fetch (Readability-lite) ersetzt.
+     */
+    val contentHtml: String? = null,
     val publishedAt: Long,
     val fetchedAt: Long,
     /** Themen-Gruppe (null = Einzelartikel). Wird bei jedem Sync neu berechnet. */
