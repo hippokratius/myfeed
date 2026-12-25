@@ -1,5 +1,21 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+/**
+ * Fortlaufender Fallback-versionCode für lokale Builds und CI-Debug-APKs:
+ * dieselbe Zählung wie die Releases (Anzahl Commits). Der frühere Default 1
+ * war kleiner als jede installierte Release-App – Android lehnt ein solches
+ * Update als Downgrade ab, und erst ein Deinstallieren (mit Verlust aller
+ * Feeds) machte die APK installierbar.
+ */
+fun gitCommitCount(): Int = runCatching {
+    val process = ProcessBuilder("git", "rev-list", "--count", "HEAD")
+        .directory(rootProject.projectDir)
+        .redirectErrorStream(true)
+        .start()
+    val output = process.inputStream.bufferedReader().use { it.readText() }.trim()
+    if (process.waitFor() == 0) output.toIntOrNull() ?: 1 else 1
+}.getOrDefault(1)
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -19,9 +35,10 @@ android {
         minSdk = 26
         targetSdk = 35
         // Die CI setzt Version automatisch per -PversionCode/-PversionName
-        // (CalVer, siehe .github/workflows/release.yml); die Defaults gelten
-        // nur für lokale Builds.
-        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
+        // (CalVer, siehe .github/workflows/release.yml); ohne Property gilt
+        // die Commit-Anzahl, damit lokale und CI-Debug-APKs immer neuer sind
+        // als die zuletzt installierte Release-App.
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: gitCommitCount()
         versionName = (findProperty("versionName") as String?) ?: "1.0.0"
     }
 

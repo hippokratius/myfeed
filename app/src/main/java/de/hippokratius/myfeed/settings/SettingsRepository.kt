@@ -64,6 +64,11 @@ data class AppSettings(
     val readerPaddingDp: Int = 20,
     /** Standard beim Artikel-Tipp: Lesemodus statt Browser (Beta, standardmäßig aus). */
     val openInReader: Boolean = false,
+
+    // ---- Paywall-Tracker ----
+
+    /** Vor dem Öffnen eines vermutlich paywalled Artikels im Browser warnen. */
+    val paywallWarnOnOpen: Boolean = true,
 ) {
     /** Herkunfts-Filter für alle lesenden Queries des aktiven Backends. */
     val activeOrigin: String
@@ -112,6 +117,7 @@ class SettingsRepository(private val context: Context) {
         val readerMaxWidthDp = intPreferencesKey("reader_max_width_dp")
         val readerPaddingDp = intPreferencesKey("reader_padding_dp")
         val openInReader = booleanPreferencesKey("open_in_reader")
+        val paywallWarnOnOpen = booleanPreferencesKey("paywall_warn_on_open")
     }
 
     private companion object {
@@ -147,6 +153,7 @@ class SettingsRepository(private val context: Context) {
             readerMaxWidthDp = prefs[Keys.readerMaxWidthDp] ?: 640,
             readerPaddingDp = prefs[Keys.readerPaddingDp] ?: 20,
             openInReader = prefs[Keys.openInReader] ?: false,
+            paywallWarnOnOpen = prefs[Keys.paywallWarnOnOpen] ?: true,
         )
     }
 
@@ -265,5 +272,11 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setOpenInReader(enabled: Boolean) {
         context.dataStore.edit { it[Keys.openInReader] = enabled }
+    }
+
+    // ---- Paywall-Tracker ----
+
+    suspend fun setPaywallWarnOnOpen(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.paywallWarnOnOpen] = enabled }
     }
 }

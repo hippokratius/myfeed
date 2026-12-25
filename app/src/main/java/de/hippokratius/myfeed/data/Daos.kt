@@ -87,6 +87,14 @@ interface FeedDao {
     suspend fun deleteByOrigin(origin: String)
 }
 
+/** Paywall-Auswertung einer Quelle: Artikel gesamt und davon vermutlich Paywall. */
+data class PaywallSourceStats(
+    val feedId: Long,
+    val sourceTitle: String,
+    val total: Int,
+    val paywalled: Int,
+)
+
 @Dao
 interface ArticleDao {
     // [minPublishedAt] blendet Artikel aus, die nur noch wegen Archiv/Lesezeichen
@@ -287,4 +295,34 @@ interface ArticleDao {
 
     @Query("DELETE FROM articles WHERE origin = :origin")
     suspend fun deleteByOrigin(origin: String)
+
+    // ---- Paywall-Tracker ----
+
+    /** Artikel ohne Paywall-Verdikt (Bestandsdaten aus DB-Version < 8). */
+    @Query("SELECT * FROM articles WHERE paywall IS NULL")
+    suspend fun withUnknownPaywall(): List<ArticleEntity>
+
+    /** Setzt das Verdikt (auch für die Seitenerkennung der Leseansicht). */
+    @Query("UPDATE articles SET paywall = :paywall WHERE id = :id")
+    suspend fun setPaywall(id: Long, paywall: Boolean)
+
+    /**
+     * „Kein Abo“: Heuristik verwerfen und die Seitenerkennung für diesen Artikel
+     * dauerhaft stummschalten – sie soll die Korrektur nicht überschreiben.
+     */
+    @Query("UPDATE articles SET paywall = 0, paywallDismissed = 1 WHERE id = :id")
+    suspend fun dismissPaywall(id: Long)
+
+    /**
+     * Paywall-Quote je Quelle für den regulär aufbewahrten Bestand: Quellen mit
+     * den meisten Paywall-Artikeln zuerst, Gleichstand alphabetisch.
+     */
+    @Query(
+        "SELECT feedId, sourceTitle, COUNT(*) AS total, " +
+            "COALESCE(SUM(CASE WHEN paywall = 1 THEN 1 ELSE 0 END), 0) AS paywalled " +
+            "FROM articles WHERE origin = :origin AND publishedAt >= :minPublishedAt " +
+            "GROUP BY feedId, sourceTitle " +
+            "ORDER BY paywalled DESC, sourceTitle COLLATE NOCASE",
+    )
+    fun observePaywallStats(minPublishedAt: Long, origin: String): Flow<List<PaywallSourceStats>>
 }

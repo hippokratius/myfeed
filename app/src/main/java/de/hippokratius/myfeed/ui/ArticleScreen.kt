@@ -26,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -128,7 +129,13 @@ fun ArticleScreen(
         if (current.link.isBlank() || fullTextFailed) return@LaunchedEffect
         val existingText = HtmlText.clean(current.contentHtml)
         if (existingText.length >= FULLTEXT_TEASER_LIMIT) return@LaunchedEffect
-        val full = graph.articleContentFetcher.fetchFullText(current)
+        val result = graph.articleContentFetcher.fetchFullText(current)
+        // Die geladene Seite kann das Verdikt nachträglich bestätigen. Ein
+        // „Kein Abo“ des Nutzers bleibt dabei unangetastet.
+        if (result.pagePaywall && current.paywall != true && !current.paywallDismissed) {
+            graph.articleDao.setPaywall(current.id, true)
+        }
+        val full = result.html
         val extractedText = full?.let { HtmlText.clean(it) }.orEmpty()
         if (full != null && extractedText.length > existingText.length + FULLTEXT_MIN_GAIN) {
             graph.articleDao.updateContent(current.id, full)
@@ -208,6 +215,13 @@ fun ArticleScreen(
         } else {
             Column(modifier = Modifier.fillMaxSize().padding(padding)) {
                 SourceRow(article = current, iconPath = feed?.iconPath)
+                if (current.paywall == true) {
+                    PaywallReaderNotice(
+                        onMarkFree = {
+                            scope.launch { graph.articleDao.dismissPaywall(current.id) }
+                        },
+                    )
+                }
 
                 val hasContent = !current.contentHtml.isNullOrBlank()
                 val showLoading = !hasContent && !fullTextFailed
@@ -261,6 +275,39 @@ fun ArticleScreen(
                 scope.launch { graph.settingsRepository.setReaderSerif(enabled) }
             },
         )
+    }
+}
+
+/**
+ * Hinweisstreifen über dem Artikeltext: Der Artikel liegt vermutlich hinter
+ * einer Bezahlschranke, der Inhalt könnte also nur ein Teaser sein. „Kein Abo“
+ * verwirft das Verdikt dauerhaft.
+ */
+@Composable
+private fun PaywallReaderNotice(onMarkFree: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Default.Lock,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.size(14.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = stringResource(R.string.paywall_reader_notice),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onMarkFree) {
+            Text(stringResource(R.string.paywall_reader_mark_free))
+        }
     }
 }
 

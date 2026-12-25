@@ -151,4 +151,20 @@
     <string name="article_loading_content">Loading full text …</string>
     <string name="action_read">Open in reading mode</string>
     <string name="action_open_in_browser">Open in browser</string>
+
+    <string name="paywall_badge">Sub</string>
+    <string name="paywall_badge_description">Likely paywall – probably only readable with a subscription</string>
+    <string name="paywall_warning_title">Likely paywall</string>
+    <string name="paywall_warning_message">“%1$s” is probably only readable with a subscription. The browser will open the article anyway.</string>
+    <string name="paywall_warning_open">Open anyway</string>
+    <string name="paywall_warning_mark_free">Not a paywall – false positive</string>
+    <string name="paywall_reader_notice">Likely paywall: this article may only be fully readable with a subscription.</string>
+    <string name="paywall_reader_mark_free">Not a paywall</string>
+    <string name="settings_paywall_title">Paywall tracker</string>
+    <string name="settings_paywall_hint">MyFeed estimates from title, feed text and loaded pages whether an article is probably readable only with a subscription – and warns before opening. The evaluation covers currently retained articles.</string>
+    <string name="settings_paywall_warn">Warn before opening in the browser</string>
+    <string name="settings_paywall_summary">%1$d of %2$d articles likely behind a paywall (%3$d %%)</string>
+    <string name="settings_paywall_source_count">%1$d of %2$d · %3$d %%</string>
+    <string name="settings_paywall_empty">No articles evaluated yet.</string>
+    <string name="settings_paywall_none">No paywalled articles detected so far.</string>
 </resources>
